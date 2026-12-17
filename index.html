@@ -770,7 +770,7 @@ function tick(){
 const T=THREE,glc=$('gl');
 let R3=null;
 try{R3=new T.WebGLRenderer({canvas:glc,antialias:false,powerPreference:'high-performance',stencil:false});}catch(_){R3=null}
-if(!R3){$('nogl').classList.remove('hide');$('title').classList.add('hide');return}
+if(!R3){window.__luminaFail&&window.__luminaFail('gl');return}
 const FOV=36,scene=new T.Scene();
 const BG0=new T.Color('#070b2a'),bgCol=BG0.clone();
 scene.background=bgCol;scene.fog=new T.Fog(bgCol,900,3800);
@@ -1240,10 +1240,12 @@ window.claude?.hot?.snapshot?.(()=>({best,cfg}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 (function(){
-  const fail=()=>{document.getElementById('nogl').classList.remove('hide');document.getElementById('title').classList.add('hide')};
-  const go=()=>{try{LUMINA()}catch(e){console.error(e);fail()}};
+  const MSG={gl:'この端末やブラウザでは3D表示（WebGL）が使えないため、3D版を表示できません。<br>2D版をお使いください。',lib:'3D表示の部品（three.js）を読み込めませんでした。<br>通信の状態を確かめて、ページを開き直してください。',err:'起動中に問題が起きました。ページを開き直してください。'};
+  const fail=(k,e)=>{const n=document.getElementById('nogl');n.querySelector('p').innerHTML=MSG[k]+(e?'<br><small style="opacity:.6">'+String(e&&e.message||e).replace(/[<&]/g,'')+'</small>':'');n.classList.remove('hide');document.getElementById('title').classList.add('hide')};
+  window.__luminaFail=fail;
+  const go=()=>{try{LUMINA()}catch(e){console.error(e);fail('err',e)}};
   if(window.THREE)go();
-  else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=go;s.onerror=fail;document.head.appendChild(s)}
+  else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=go;s.onerror=()=>fail('lib');document.head.appendChild(s)}
 })();
 </script>
 </body>
