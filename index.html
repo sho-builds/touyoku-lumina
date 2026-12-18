@@ -942,8 +942,13 @@ const PL=(()=>{const g=new T.Group();
   const W1=addM('#7ff0ff',.62),W2=addM('#c77dff',.6);const wl=new T.Group(),wr=new T.Group();
   const a=new T.Mesh(G.pwing,W1),b=new T.Mesh(G.pwing2,W2);wr.add(a,b);const c=new T.Mesh(G.pwing,W1),d=new T.Mesh(G.pwing2,W2);c.scale.x=d.scale.x=-1;wl.add(c,d);
   wr.position.x=2;wl.position.x=-2;g.add(wl,wr);
-  const opts=Array.from({length:4},()=>{const o=new T.Mesh(G.ico,phong('#e6c8ff','#c77dff',1));o.scale.setScalar(4.6);scene.add(o);return o});
-  scene.add(g);return{g,wl,wr,opts,mats:[body.material,tail.material,W1,W2]}})();
+  const opts=Array.from({length:4},()=>{const o=new T.Mesh(G.ico,phong('#e6c8ff','#c77dff',1));o.scale.setScalar(5.2);o.renderOrder=82;o.material.transparent=true;o.material.depthTest=false;scene.add(o);return o});
+  /* dark backing + ring so the ship stands out over glows and bullets */
+  const sh=new T.Mesh(QG,new T.MeshBasicMaterial({map:TGLOW,color:'#000008',transparent:true,opacity:.7,depthWrite:false,depthTest:false,fog:false}));sh.scale.set(78,78,1);sh.renderOrder=79;scene.add(sh);
+  const ring=new T.Mesh(new T.RingGeometry(26,28,48),new T.MeshBasicMaterial({color:'#bff6ff',transparent:true,opacity:.42,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));ring.renderOrder=79;scene.add(ring);
+  g.traverse(o=>{if(o.isMesh){o.renderOrder=81;o.material.transparent=true;o.material.depthTest=false}});
+  g.scale.setScalar(1.4);
+  scene.add(g);return{g,wl,wr,opts,sh,ring,mats:[body.material,tail.material,W1,W2]}})();
 
 /* world: background layers */
 const world=new T.Group();scene.add(world);
@@ -973,7 +978,7 @@ function islandGeo(seed){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.p
 const islM=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:6});
 const treeM=phong('#163a44','#0a2a30',.3),lampM=new T.MeshBasicMaterial({color:'#ffc06a'});
 const ISL=[];
-function placeIsland(o,y){const side=random()<.5?-1:1;o.g.position.set(side*rnd(150,640),y,rnd(-640,-170));o.g.rotation.z=random()*TAU;o.g.scale.setScalar(rnd(40,105))}
+function placeIsland(o,y){const side=random()<.5?-1:1;const z=rnd(-640,-170);o.g.position.set(side*(rnd(270,320)-z*.55+rnd(0,120)),y,z);o.g.rotation.z=random()*TAU;o.g.scale.setScalar(rnd(40,105))}
 for(let i=0;i<11;i++){const g=new T.Group(),m=new T.Mesh(islandGeo(i*7.3),islM);g.add(m);
   for(let k=0;k<3;k++){const tr=new T.Mesh(G.cone,treeM);const a=random()*TAU,r=random()*.45;tr.scale.set(.12,.12,.42);tr.rotation.x=PI/2;tr.position.set(cos(a)*r,sin(a)*r,.42);g.add(tr)}
   const nl=1+floor(random()*2);for(let k=0;k<nl;k++){const a=random()*TAU,r=.2+random()*.35;const lm=new T.Mesh(G.cyl,lampM);lm.scale.set(.045,.08,.045);lm.rotation.x=PI/2;lm.position.set(cos(a)*r,sin(a)*r,.34);g.add(lm);
@@ -1064,15 +1069,15 @@ function sync3(){
   else if(state==='title'){const ph=floor(frame/360)%4;uBoss(BM,{x:W/2+sin(frame*.007)*60,y:H*.36,flash:0,eyes:null},ph,true)}
   else{BM.g.visible=false;BM.eyes.forEach(o=>o.g.visible=false);bossLight.intensity=0}
   /* player */
-  const pv=!!(P&&P.alive&&state!=='title');PL.g.visible=pv;
+  const pv=!!(P&&P.alive&&state!=='title');PL.g.visible=pv;PL.sh.visible=PL.ring.visible=pv;
   const nOpt=pv?(P.power>=4?4:P.power>=2?2:0):0;PL.opts.forEach((o,i)=>{o.visible=i<nOpt;if(i<nOpt){o.position.set(wX(P.opts[i].x),wY(P.opts[i].y),4);o.rotation.set(frame*.05+i,frame*.07,0)}});
   if(pv){const bank=clamp(P.vx*.12,-.5,.5),fl=sin(frame*.35)*.18;PL.g.position.set(wX(P.x),wY(P.y),6);PL.g.rotation.set(.32,-bank*1.1,0);PL.wr.rotation.y=-.25-fl;PL.wl.rotation.y=.25+fl;
-    const blink=P.inv>0&&(frame>>2)&1;for(const m of PL.mats){m.transparent=true;m.opacity=blink?.35:(m.blending===T.AdditiveBlending?.62:1)}}
+    const blink=P.inv>0&&(frame>>2)&1;for(const m of PL.mats){m.transparent=true;m.opacity=blink?.35:(m.blending===T.AdditiveBlending?.62:1)}PL.ring.material.opacity=blink?.15:.42;PL.sh.position.set(wX(P.x),wY(P.y),3);PL.ring.position.set(wX(P.x),wY(P.y),4)}
   /* point sprites */
   LA.reset();LB.reset();bigN=0;
   for(const e of enemies){if(e.dead)continue;
     if(e.type===FLY)LA.add(e.x,e.y,0,44,0,96+e.col,.75);else if(e.type===JEL)LA.add(e.x,e.y,0,e.r*4,0,96+e.col,.5);else if(e.type===RAY)LA.add(e.x,e.y,0,92,0,101,.7)}
-  if(pv){LA.add(P.x,P.y,0,52,0,100,.8);const f=.85+sin(frame*.9)*.15+random()*.1;LA.add(P.x,P.y+20,0,26*f,0,117,.95);
+  if(pv){LA.add(P.x,P.y,0,40,0,100,.4);const f=.85+sin(frame*.9)*.15+random()*.1;LA.add(P.x,P.y+20,0,26*f,0,117,.95);
     for(let i=0;i<nOpt;i++)LA.add(P.opts[i].x,P.opts[i].y,0,24,0,102,.9)}
   for(const b of pb){if(b.ty===0)LA.add(b.x,b.y+4,2,24,b.vx===0?0:-(atan2(b.vy,b.vx)+PI/2),112,.95);else{LA.add(b.x,b.y,2,18,0,102,1);LA.add(b.x,b.y,2,8,0,103,1)}}
   for(let i=0;i<pn;i++){const a=ql_[i]/qml[i],k=qk[i],c=qc[i];
